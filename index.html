@@ -18,7 +18,7 @@ h1{font-size:28px}h2{font-size:19px}
 p{margin:0}.mut{color:var(--mut)}
 section,.note{background:var(--pan);border:1px solid var(--ln);padding:16px;display:grid;gap:14px}
 [hidden]{display:none!important}
-div.f,label.f,fieldset{display:grid;gap:6px;border:0;margin:0;padding:0}
+div.f,label.f,fieldset{ display:grid;gap:6px;border:0;margin:0;padding:0}
 .f>label>b,label.f>b,legend{font-weight:700;padding:0}
 legend{margin-bottom:6px}
 small{color:var(--mut);font-size:15px;font-weight:400}
@@ -50,6 +50,10 @@ textarea{min-height:96px;resize:vertical}
 code{background:#000;padding:1px 6px;border:1px solid var(--ln);overflow-wrap:anywhere}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 ol{margin:0;padding-left:22px}
+i.dot{width:12px;height:12px;border-radius:50%;flex:none}
+#thumbs button{padding:0;border:1px solid var(--ln2);background:none;cursor:pointer;position:relative;line-height:0}
+#thumbs img{height:84px;width:auto;display:block}
+#thumbs span{position:absolute;top:0;right:0;background:#000c;color:#fff;line-height:1;padding:5px 8px;font-size:15px}
 a{color:var(--gold);font-weight:700}
 .hp{position:absolute;left:-9999px}
 .code{font-size:34px;font-weight:700;letter-spacing:.08em;color:var(--gold)}
@@ -95,6 +99,14 @@ a{color:var(--gold);font-weight:700}
 <label class="f"><b>What did you do, step by step?</b><small>Enough that we can do the same thing and see it too.</small><textarea id="steps" maxlength="4000" placeholder="1. Got in the left seat of an MH-6&#10;2. Aimed my rifle out the side&#10;3. Pressed X to get out"></textarea></label>
 <label class="f"><b>What happened?</b><textarea id="got" maxlength="4000"></textarea></label>
 <label class="f"><b>What should have happened? <small>Optional</small></b><textarea id="want" maxlength="1500" style="min-height:60px"></textarea></label>
+<fieldset><legend>How bad is it?</legend><div class="pick">
+<label><input type="radio" name="bad" value="breaking"><i class="dot" style="background:#dd2e44"></i>Game-breaking or crashes</label>
+<label><input type="radio" name="bad" value="major"><i class="dot" style="background:#f4900c"></i>Major, but I can still play</label>
+<label><input type="radio" name="bad" value="minor"><i class="dot" style="background:#fdcb58"></i>Minor or annoying</label>
+<label><input type="radio" name="bad" value="cosmetic"><i class="dot" style="background:#78b159"></i>Only looks wrong</label></div></fieldset>
+<div class="f"><b>Screenshots <small>Optional, up to 3</small></b>
+<label class="drop"><b>Tap to add pictures</b><small>Don't include anything you wouldn't post in Discord</small><input type="file" id="pics" accept="image/*" multiple aria-label="Add screenshots"></label><div id="thumbs" class="row"></div></div>
+<label class="f"><b>Link to a clip <small>Optional: YouTube, Medal, Streamable</small></b><input type="text" id="link" maxlength="300" inputmode="url" autocomplete="off" placeholder="https://"></label>
 </section>
 
 <section id="logSec">
@@ -273,7 +285,7 @@ function diagnose(files) {
 
 const $ = id => document.getElementById(id), val = n => document.querySelector('input[name=' + n + ']:checked')?.value || '';
 const OURS = new Map(MODS.map(m => [m.g, m]));
-let logs = null, auto = null;
+let logs = null, auto = null, pics = [];
 
 // ---------- find a mod: by name, by what it does, or by Workshop ID ----------
 const flat = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), tight = t => flat(t).replace(/ /g, '');
@@ -359,12 +371,26 @@ async function take(files) {
 $('logs').onchange = async e => { await take([...e.target.files]); e.target.value = ''; };
 addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
 addEventListener('dragleave', () => $('drop').classList.remove('over'));
-addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); take([...e.dataTransfer.files]); });
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = [...e.dataTransfer.files], im = f.filter(x => /^image\//.test(x.type)); if (im.length) { const d = new DataTransfer(); im.forEach(x => d.items.add(x)); $('pics').files = d.files; $('pics').dispatchEvent(new Event('change')); } else take(f); });
+
+// ---------- pictures: shrunk here, which also drops hidden data like location ----------
+async function shrink(f) {
+  const u = URL.createObjectURL(f), i = new Image(); i.src = u; await i.decode();
+  let side = 1600, q = .82, out;
+  do { const k = Math.min(1, side / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); side *= .8; q -= .06; } while (out.length > 620000 && side > 500);
+  URL.revokeObjectURL(u); return out;
+}
+function thumbs() { $('thumbs').replaceChildren(...pics.map((p, n) => { const b = document.createElement('button'), i = document.createElement('img'), x = document.createElement('span'); b.type = 'button'; b.setAttribute('aria-label', 'Remove picture ' + (n + 1)); i.src = p; i.alt = ''; x.textContent = '\u00d7'; b.append(i, x); b.onclick = () => { pics.splice(n, 1); thumbs(); }; return b; })); }
+$('pics').onchange = async e => {
+  const f = [...e.target.files]; e.target.value = ''; fail('');
+  for (const x of f) { if (pics.length >= 3) { fail('Three pictures is the most. For more, post a clip link.'); break; } try { pics.push(await shrink(x)); } catch { fail('Couldn\'t open ' + x.name + '. Try a JPG or PNG.'); } }
+  thumbs();
+};
 
 // ---------- send ----------
 function fail(t, el) { $('err').textContent = t; $('err').hidden = !t; if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } return false; }
 function check() {
-  const pick = n => document.querySelector('input[name=' + n + ']'), k = val('kind'), con = /xbox|ps/.test(val('plat')), len = id => $(id).value.trim().length;
+  const pick = n => document.querySelector('input[name=' + n + ']'), k = val('kind'), con = /xbox|ps/.test(val('plat')), t = id => $(id).value.trim(), len = id => $(id).value.trim().length;
   if (!$('mod').value) return fail('Pick the mod from the list.', $('modQ'));
   if (!val('upd')) return fail('Say if you\'re on the newest version.', pick('upd'));
   if (val('upd') === 'no') return fail('Update the mods first, then try again.', pick('upd'));
@@ -373,6 +399,8 @@ function check() {
   if (!val('plat')) return fail('Say where it happened.', pick('plat'));
   if (len('steps') < 15) return fail('Tell us what you did, step by step.', $('steps'));
   if (len('got') < 15) return fail('Tell us what happened, in a sentence or two.', $('got'));
+  if (!val('bad')) return fail('Say how bad it is.', pick('bad'));
+  if (t('link') && !/^https:\/\/\S+\.\S+/.test(t('link'))) return fail('The clip link should start with https://', $('link'));
   if ((k === 'crash' || k === 'load') && !con && !logs && !$('noLogs').checked) return fail('Add your log files, or tick "I can\'t get the logs".', $('logs'));
   return true;
 }
@@ -389,9 +417,9 @@ async function post(body, thanks, btn) {
 $('form').onsubmit = e => {
   e.preventDefault(); if (!check()) return;
   const t = id => $(id).value.trim();
-  post({ mod: $('mod').value, kind: val('kind'), freq: val('freq'), alone: val('alone'), plat: val('plat'), steps: t('steps'), got: t('got'), want: t('want'), who: t('who'), server: t('server'), site: $('site').value, logs: logs || '', auto }, 'Your report is in. Keep this code if you want to ask about it in Discord.', $('send'));
+  post({ mod: $('mod').value, kind: val('kind'), freq: val('freq'), alone: val('alone'), plat: val('plat'), steps: t('steps'), got: t('got'), want: t('want'), bad: val('bad'), link: t('link'), pics: pics.map(p => p.split(',')[1]), who: t('who'), server: t('server'), site: $('site').value, logs: logs || '', auto }, 'Your report is in. Keep this code if you want to ask about it in Discord.', $('send'));
 };
-$('again').onclick = () => { $('form').reset(); $('mod').value = ''; logs = auto = null; $('diag').hidden = true; $('form').hidden = false; $('done').hidden = true; fail(''); show(); scrollTo(0, 0); };
+$('again').onclick = () => { $('form').reset(); $('mod').value = ''; logs = auto = null; pics = []; thumbs(); $('diag').hidden = true; $('form').hidden = false; $('done').hidden = true; fail(''); show(); scrollTo(0, 0); };
 show();
 window.__bug = { take, scrub, diagnose, get state() { return { logs, auto }; } };
 }
