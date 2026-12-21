@@ -75,7 +75,6 @@ a{color:var(--gold);font-weight:700}
 <label><input type="radio" name="kind" value="broken">Something doesn't work</label>
 <label><input type="radio" name="kind" value="look">It looks or sounds wrong</label>
 <label><input type="radio" name="kind" value="how">I can't figure out how to use it</label>
-<label><input type="radio" name="kind" value="idea">I have an idea</label>
 </div></fieldset>
 <div class="note" id="notBug" hidden><b id="notBugT"></b><p id="notBugP"></p></div>
 </section>
@@ -325,12 +324,12 @@ $('modQ').onkeydown = e => {
 const mod = () => MODS.find(m => m.c === $('mod').value);
 
 function show() {
-  const m = mod(), any = !!$('mod').value, k = val('kind'), how = k === 'how' || k === 'idea', con = /xbox|ps/.test(val('plat')), must = k === 'crash' || k === 'load';
+  const m = mod(), any = !!$('mod').value, k = val('kind'), how = k === 'how', con = /xbox|ps/.test(val('plat')), must = k === 'crash' || k === 'load';
   $('ver').textContent = m ? 'Newest version: ' + m.v : ''; $('ver2').textContent = m ? 'Newest ' + m.n + ': ' + m.v : '';
   const kn = m ? KNOWN.filter(x => x.mod === m.c) : []; $('knownBox').hidden = !kn.length;
   $('known').replaceChildren(...kn.map(x => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'), y = document.createElement('button'); b.textContent = x.t; s.textContent = x.tip; y.type = 'button'; y.className = 'btn b2'; y.textContent = 'Me too'; y.onclick = () => post({ mod: m.c, known: x.id }, 'We\'ve added you to the count. More reports on the same bug move it up the list.', y); d.append(b, s, y); return d; }));
   $('notBug').hidden = !how; $('rest').style.display = any && k && !how ? 'grid' : 'none'; $('rest').hidden = !(any && k && !how);
-  if (how) { $('notBugT').textContent = k === 'how' ? 'Ask in our Discord instead' : 'Post ideas in our Discord'; $('notBugP').textContent = k === 'how' ? 'Someone there can show you, and it is much faster than a bug report. If it turns out to be broken, come back here.' : 'This page is only for things that are broken, so ideas would get lost here.'; }
+  if (how) { $('notBugT').textContent = 'Ask in our Discord instead'; $('notBugP').textContent = 'Someone there can show you, and it is much faster than a bug report. If it turns out to be broken, come back here.'; }
   $('updNote').hidden = val('upd') !== 'no';
   $('logSec').hidden = con; $('noLogsBox').hidden = !must || !!logs;
   $('logWhy').textContent = must ? 'We need these to find a crash. Without them we are guessing.' : 'Optional, but they help.';
