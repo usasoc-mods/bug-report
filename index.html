@@ -60,6 +60,8 @@ i.dot{width:12px;height:12px;border-radius:50%;flex:none}
 #thumbs img{height:84px;width:auto;display:block}
 #thumbs span{position:absolute;top:0;right:0;background:#000c;color:#fff;line-height:1;padding:5px 8px;font-size:15px}
 a{color:var(--gold);font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;padding:6px 0 18px;font-size:15px}
+.links a{font-weight:400;color:var(--mut)}
 .hp{position:absolute;left:-9999px}
 .code{font-size:34px;font-weight:700;letter-spacing:.08em;color:var(--gold)}
 </style>
@@ -143,6 +145,7 @@ a{color:var(--gold);font-weight:700}
 <p id="doneP">Your report is in. Keep this code if you want to ask about it in Discord.</p>
 <div class="row"><button class="btn b2" id="again" type="button">Report something else</button></div>
 </section>
+<footer class="links"><a href="https://usasoc-mods.github.io/bug-report/">Report a bug</a><a href="https://usasoc-mods.github.io/ideas/">Suggest an idea</a><a href="https://usasoc-mods.github.io/script-checker/">Too many mods? Script checker</a></footer>
 </main>
 <script>
 {
@@ -341,6 +344,8 @@ function show() {
   if (how) { $('notBugT').textContent = 'Ask in our Discord instead'; $('notBugP').textContent = 'Someone there can show you, and it is much faster than a bug report. If it turns out to be broken, come back here.'; }
   $('updNote').hidden = val('upd') !== 'no';
   $('logSec').hidden = con;
+  const first = $('steps').closest('section'), last = $('more'), up = must && !con;
+  if (up && first.nextElementSibling !== $('logSec')) first.after($('logSec')); else if (!up && last.nextElementSibling !== $('logSec')) last.after($('logSec'));
   $('logWhy').textContent = must ? 'If you can get them, they are the fastest way to find a crash. No logs? Send the report anyway.' : 'They help, but you don\'t need them.';
 }
 $('form').addEventListener('change', show);
